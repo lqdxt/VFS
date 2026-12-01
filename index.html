@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>VFS</title>
+<title>VFS + Python</title>
 <style>
 :root{--bg:#0f1729;--deep:#070b17;--line:#1e293b;--text:#e2e8f0;--mut:#8b98b0;--blue:#2563eb;--sel:#172554;--green:#34d399;color-scheme:dark}
 *{box-sizing:border-box}
@@ -16,6 +16,8 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;padding:12px
 .pill{display:flex;align-items:center;gap:8px;padding:6px 14px;border-radius:99px;background:#0d2a2a;border:1px solid #14532d;color:var(--green);font-size:13px;font-weight:600}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green)}
 .run{display:flex;align-items:center;gap:8px;background:var(--blue);padding:10px 18px;border-radius:10px;font-weight:700;box-shadow:0 6px 18px rgba(37,99,235,.4);margin-left:auto}
+.run-sm{display:none;align-items:center;gap:6px;background:#15803d;color:#fff;padding:6px 12px;border-radius:8px;font-size:13px;font-weight:600}
+.run-sm.on{display:flex}
 .tabs{display:flex;gap:2px;padding:4px;border:1px solid var(--line);border-radius:10px;width:100%}
 .tabs button{flex:1;padding:8px 14px;border-radius:7px;color:var(--mut);font-weight:600}
 .tabs button.on{background:var(--blue);color:#fff}
@@ -64,7 +66,7 @@ footer .t{flex:1;color:var(--text)}footer .star{color:#fbbf24}
 <body data-tab="files">
 <header>
   <div class="brand"><svg class="i" style="width:28px;height:28px" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h.01M7 17.5h.01"/></svg>Localhost VFS</div>
-  <div class="pill"><span class="dot"></span>VFS Localhost Server</div>
+  <div class="pill"><span class="dot"></span>VFS + Python</div>
   <button class="run" id="run"><svg class="i" viewBox="0 0 24 24" style="fill:currentColor"><path d="M6 4l14 8-14 8z"/></svg>Run App</button>
   <div class="tabs" id="tabs"><button data-t="files" class="on">Files</button><button data-t="editor">Editor</button><button data-t="preview">Preview</button></div>
 </header>
@@ -80,7 +82,11 @@ footer .t{flex:1;color:var(--text)}footer .star{color:#fbbf24}
     <div id="tree"></div>
   </section>
   <section class="panel" id="editor">
-    <div class="bar"><b id="eName" style="letter-spacing:0;font-weight:600"></b><span class="saved" id="saved"></span></div>
+    <div class="bar">
+      <b id="eName" style="letter-spacing:0;font-weight:600"></b>
+      <span class="saved" id="saved"></span>
+      <button class="run-sm" id="runCur"><svg class="i" style="width:14px;height:14px;fill:currentColor" viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg>Run File</button>
+    </div>
     <div id="eBody" style="flex:1;display:flex;min-height:0"></div>
   </section>
   <section class="panel" id="preview">
@@ -109,13 +115,32 @@ const SEED={entry:'index.html',folders:[],files:{
 <body>
   <img src="logo.svg" width="72" alt="logo">
   <h1>Hello from the VFS</h1>
-  <p>Served from your virtual files.</p>
+  <p>Served from your virtual files (now with Python!).</p>
   <button id="load">Load users.json</button>
   <ul id="users"></ul>
   <p><a href="pages/about.html">About page</a></p>
   <script src="script.js"><\/script>
 </body>
 </html>`},
+'main.py':{c:`import json
+import sys
+
+print(f"Python {sys.version.split()[0]} running in VFS!")
+
+# Read directly from the mounted VFS filesystem
+with open("data/users.json", "r") as f:
+    users = json.load(f)
+
+print("\\nUsers in data/users.json:")
+for u in users:
+    print(f" - {u['name']} ({u['role']})")
+
+# Write a new file back into the VFS!
+with open("python_output.txt", "w") as out:
+    out.write(f"Processed {len(users)} users successfully.\\n")
+
+print("\\nSaved 'python_output.txt' to your VFS Explorer!")
+`},
 'style.css':{c:`body{font-family:system-ui,sans-serif;max-width:520px;margin:40px auto;padding:0 16px;color:#1e293b}
 h1{color:#2563eb}
 button{background:#2563eb;color:#fff;border:0;padding:10px 16px;border-radius:8px;font-size:15px}
@@ -135,12 +160,13 @@ li{margin:6px 0}`},
 'pages/about.html':{c:`<!DOCTYPE html>
 <html><head><link rel="stylesheet" href="../style.css"></head>
 <body><h1>About</h1><p>A second page, routed inside the VFS.</p><a href="../index.html">Back home</a></body></html>`}}};
+
 let S;try{S=JSON.parse(localStorage.getItem('vfs-v1'))}catch(e){}
 if(!S||!S.files)S=structuredClone(SEED);
 let cur=null,open=new Set(['data','pages']),hist=[],hi=-1,tm;
 const save=()=>{try{localStorage.setItem('vfs-v1',JSON.stringify(S))}catch(e){}};
 const ext=p=>(p.split('.').pop()||'').toLowerCase(),base=p=>p.split('/').pop(),dir=p=>p.includes('/')?p.slice(0,p.lastIndexOf('/')):'';
-const MIME={html:'text/html',css:'text/css',js:'text/javascript',json:'application/json',svg:'image/svg+xml',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',webp:'image/webp',txt:'text/plain'};
+const MIME={html:'text/html',css:'text/css',js:'text/javascript',py:'text/x-python',json:'application/json',svg:'image/svg+xml',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',webp:'image/webp',txt:'text/plain'};
 const mime=p=>MIME[ext(p)]||'application/octet-stream';
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tm);tm=setTimeout(()=>t.classList.remove('on'),1800)}
 function folders(){const s=new Set(S.folders);Object.keys(S.files).forEach(p=>{let d=dir(p);while(d){s.add(d);d=dir(d)}});S.folders.forEach(f=>{let d=dir(f);while(d){s.add(d);d=dir(d)}});return[...s]}
@@ -152,10 +178,11 @@ const SV=(d,c)=>`<svg class="i" style="color:${c}" viewBox="0 0 24 24">${d}</svg
 function ficon(p,isDir,o){
   if(window.VSICONS){const v=window.VSICONS(p,isDir,o);if(v)return v}
   if(isDir)return SV(o?'<path d="M3 8V6a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v1M3 8h18l-2 10a2 2 0 0 1-2 1.5H6A2 2 0 0 1 4 18z"/>':'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>','#fbbf24');
-  const e=ext(p),ch=(t,b)=>`<span class="ch" style="background:${b}">${t}</span>`;
+  const e=ext(p),ch=(t,b,fg='#111')=>`<span class="ch" style="background:${b};color:${fg}">${t}</span>`;
   if(e==='html'||e==='htm')return ch('5','#f97316');
   if(e==='css')return ch('3','#3b82f6');
   if(e==='js'||e==='mjs')return ch('JS','#facc15');
+  if(e==='py')return ch('PY','#3776ab','#ffd43b');
   if(e==='json')return SV('<path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/>','#34d399');
   if(/^(svg|png|jpe?g|gif|webp)$/.test(e))return SV('<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/>','#c084fc');
   return SV('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5"/>','#94a3b8');
@@ -163,7 +190,7 @@ function ficon(p,isDir,o){
 
 // explorer
 function render(){
-  if(!S.files[S.entry])S.entry=S.files['index.html']?'index.html':Object.keys(S.files).find(p=>/\.html?$/.test(p))||'';
+  if(!S.files[S.entry])S.entry=S.files['index.html']?'index.html':Object.keys(S.files).find(p=>/\.(html?|py)$/.test(p))||'';
   const q=$('#q').value.trim().toLowerCase(),paths=Object.keys(S.files).sort(),fl=folders().sort();
   const m=p=>!q||base(p).toLowerCase().includes(q);
   const vis=f=>!q||paths.some(p=>p.startsWith(f+'/')&&m(p));
@@ -188,7 +215,10 @@ $('#bCol').onclick=()=>{open.clear();render()};
 
 // editor
 function edit(){
-  const f=S.files[cur];$('#eName').innerHTML=cur?ficon(cur)+' '+esc(cur):'';$('#saved').textContent='';
+  const f=S.files[cur];
+  $('#eName').innerHTML=cur?ficon(cur)+' '+esc(cur):'';
+  $('#saved').textContent='';
+  $('#runCur').classList.toggle('on',!!(cur&&/\.(html?|py)$/.test(cur)));
   const b=$('#eBody');
   if(!f){b.innerHTML='<div class="media empty">Select a file in Files to edit it.</div>';return}
   if(f.bin){b.innerHTML=`<div class="media"><img src="${f.c}" alt=""></div>`;return}
@@ -197,6 +227,7 @@ function edit(){
   ta.oninput=()=>{f.c=ta.value;save();$('#saved').textContent='Saved'};
   ta.onkeydown=e=>{if(e.key==='Tab'){e.preventDefault();ta.setRangeText('  ',ta.selectionStart,ta.selectionEnd,'end');ta.oninput()}};
 }
+$('#runCur').onclick=()=>{if(cur){hist=[];hi=-1;run(cur)}};
 
 // modals
 function modal(h){return new Promise(res=>{const m=$('#modal');m.innerHTML=`<div class="box">${h}</div>`;m.classList.add('on');
@@ -212,7 +243,10 @@ const clean=n=>(n||'').trim().replace(/^\/+|\/+$/g,'').replace(/\/+/g,'/');
 async function newFile(d){
   const n=clean(await ask('New file',d?d+'/':''));if(!n)return;
   if(S.files[n])return toast('File already exists');
-  S.files[n]={c:/\.html?$/.test(n)?'<!DOCTYPE html>\n<html>\n<head>\n  <meta charset="utf-8">\n  <title>New page</title>\n</head>\n<body>\n  \n</body>\n</html>':''};
+  let tpl='';
+  if(/\.html?$/.test(n))tpl='<!DOCTYPE html>\n<html>\n<head>\n  <meta charset="utf-8">\n  <title>New page</title>\n</head>\n<body>\n  \n</body>\n</html>';
+  else if(/\.py$/.test(n))tpl='print("Hello from Python!")\n';
+  S.files[n]={c:tpl};
   for(let x=dir(n);x;x=dir(x))open.add(x);cur=n;save();render();edit();tab('editor')}
 async function newDir(d){
   const n=clean(await ask('New folder',d?d+'/':''));if(!n)return;
@@ -233,13 +267,15 @@ async function del(p,isDir){
 function actions(p,isDir){
   const a=[['Rename',I('<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'),'',()=>rename(p,isDir)]];
   if(isDir){a.unshift(['New folder here',I('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM12 10v6M9 13h6"/>'),'',()=>newDir(p)]);a.unshift(['New file here',I('<path d="M12 5v14M5 12h14"/>'),'',()=>newFile(p)])}
-  else if(/\.html?$/.test(p))a.unshift(['Set as entry',I('<path d="M12 2l3 6.9 7.5.7-5.7 5 1.7 7.4L12 18l-6.5 4 1.7-7.4-5.7-5 7.5-.7z"/>'),'',()=>{S.entry=p;save();render();toast('Entry set to '+p)}]);
+  else if(/\.(html?|py)$/.test(p)){
+    a.unshift(['Run now',I('<path d="M6 4l14 8-14 8z"/>'),'',()=>{hist=[];hi=-1;run(p)}]);
+    a.unshift(['Set as entry',I('<path d="M12 2l3 6.9 7.5.7-5.7 5 1.7 7.4L12 18l-6.5 4 1.7-7.4-5.7-5 7.5-.7z"/>'),'',()=>{S.entry=p;save();render();toast('Entry set to '+p)}]);
+  }
   a.unshift(isDir?['Export folder',I(DL),'',()=>exportSheet(p)]:['Download file',I(DL),'',()=>dl(new Blob([bytes(S.files[p])],{type:mime(p)}),base(p))]);
   a.push(['Delete',I('<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>'),'d',()=>del(p,isDir)]);
   sheet(base(p),a)}
 $('#bNew').onclick=()=>newFile('');$('#bDir').onclick=()=>newDir('');
 $('#bUp').onclick=()=>sheet('Import',[['Files',I('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5"/>'),'',()=>$('#inF').click()],['Folder',I('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'),'',()=>$('#inD').click()],['Archive or backup (.zip .tar .tar.gz .json)',I('<path d="M21 8v13H3V8M1 3h22v5H1zM10 12h4"/>'),'',()=>$('#inA').click()]]);
-
 
 // export
 const DL='<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>';
@@ -333,7 +369,7 @@ async function importArchive(file){
 $('#inA').onchange=async e=>{for(const f of e.target.files)await importArchive(f);e.target.value=''};
 
 // import
-const isText=f=>/^(text\/|application\/(json|javascript|xml))/.test(f.type)||/\.(html?|css|m?js|json|svg|md|txt|xml|csv|tsx?|jsx|ya?ml)$/i.test(f.name);
+const isText=f=>/^(text\/|application\/(json|javascript|xml))/.test(f.type)||/\.(html?|css|m?js|py|json|svg|md|txt|xml|csv|tsx?|jsx|ya?ml)$/i.test(f.name);
 async function addFile(f,path){
   path=clean(path||f.name);
   S.files[path]=isText(f)?{c:await f.text()}:{bin:1,c:await new Promise(r=>{const x=new FileReader();x.onload=()=>r(x.result);x.readAsDataURL(f)})};
@@ -355,7 +391,9 @@ fp.addEventListener('drop',async e=>{
   if(en.length)await Promise.all(en.map(walk));else for(const f of e.dataTransfer.files)await addFile(f);
   save();render();toast('Import complete')});
 
-// server / preview
+// server / preview + Python (Pyodide) runtime
+const PYODIDE_CDN = 'https://cdn.jsdelivr.net/pyodide/v0.27.2/full/pyodide.js';
+
 function shim(P,V){
   const N=(b,u)=>{u=u.split(/[?#]/)[0];const a=u[0]==='/'?[]:b.split('/').slice(0,-1);for(const s of u.split('/')){if(s==='..')a.pop();else if(s&&s!=='.')a.push(s)}return a.join('/')};
   const F=window.fetch;
@@ -364,31 +402,215 @@ function shim(P,V){
   document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href]');if(!a)return;const h=a.getAttribute('href');
     if(/^(https?:|\/\/|#|mailto:|tel:|javascript:)/.test(h))return;e.preventDefault();parent.postMessage({vfs:N(P,h)},'*')});
 }
+
+// Mounts VFS files into Pyodide's /vfs directory and syncs newly written files back
+function pyMountHelper(){
+  return `
+    function mountVFS(pyodide, files) {
+      try { pyodide.FS.mkdir('/vfs'); } catch(e) {}
+      pyodide.FS.chdir('/vfs');
+      const seen = new Set();
+      for (const [path, file] of Object.entries(files)) {
+        const parts = path.split('/');
+        let cur = '/vfs';
+        for (let i = 0; i < parts.length - 1; i++) {
+          cur += '/' + parts[i];
+          if (!seen.has(cur)) {
+            try { pyodide.FS.mkdir(cur); } catch(e) {}
+            seen.add(cur);
+          }
+        }
+        const full = '/vfs/' + path;
+        if (file.bin) {
+          const b64 = (file.c.split(',')[1] || '');
+          const binStr = atob(b64);
+          const arr = new Uint8Array(binStr.length);
+          for (let i = 0; i < binStr.length; i++) arr[i] = binStr.charCodeAt(i);
+          pyodide.FS.writeFile(full, arr);
+        } else {
+          pyodide.FS.writeFile(full, file.c);
+        }
+      }
+      pyodide.runPython('import sys; "/vfs" not in sys.path and sys.path.insert(0, "/vfs")');
+    }
+    function syncVFSBack(pyodide, origFiles) {
+      const updates = {};
+      function walk(dir, prefix) {
+        for (const name of pyodide.FS.readdir(dir)) {
+          if (name === '.' || name === '..' || name === '__pycache__') continue;
+          const full = dir + '/' + name;
+          const rel = prefix ? prefix + '/' + name : name;
+          const stat = pyodide.FS.stat(full);
+          if (pyodide.FS.isDir(stat.mode)) {
+            walk(full, rel);
+          } else {
+            const isText = /\\.(py|txt|json|csv|md|html?|css|js|xml|svg|ya?ml|log)$/i.test(name);
+            if (isText) {
+              const content = pyodide.FS.readFile(full, { encoding: 'utf8' });
+              if (!origFiles[rel] || origFiles[rel].c !== content) {
+                updates[rel] = { c: content };
+              }
+            }
+          }
+        }
+      }
+      walk('/vfs', '');
+      if (Object.keys(updates).length) {
+        parent.postMessage({ vfsWrite: updates }, '*');
+      }
+    }
+  `;
+}
+
+function buildPythonConsole(path){
+  const filesJson = JSON.stringify(S.files).replace(/</g,'\\u003c');
+  return `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#070b17;color:#e2e8f0;font:14px/1.55 ui-monospace,Menlo,Consolas,monospace;display:flex;flex-direction:column;height:100vh}
+  .top{display:flex;align-items:center;justify-content:space-between;padding:8px 14px;background:#0f1729;border-bottom:1px solid #1e293b;font-family:system-ui,sans-serif;font-size:13px}
+  .badge{display:inline-flex;align-items:center;gap:6px;color:#ffd43b;font-weight:600}
+  .st{color:#8b98b0}
+  #out{flex:1;overflow:auto;padding:14px;white-space:pre-wrap;word-break:break-word}
+  .err{color:#f87171}
+  .sys{color:#60a5fa;font-style:italic}
+  .ok{color:#34d399;margin-top:8px;display:block}
+</style>
+<script src="${PYODIDE_CDN}"><\/script>
+</head>
+<body>
+<div class="top">
+  <span class="badge">🐍 Python Terminal — ${esc(path)}</span>
+  <span class="st" id="st">Loading Python runtime...</span>
+</div>
+<div id="out"><span class="sys">Initializing Pyodide (CPython WASM)...\n</span></div>
+<script>
+const out = document.getElementById('out');
+const st = document.getElementById('st');
+const FILES = ${filesJson};
+const ENTRY = ${JSON.stringify(path)};
+
+function append(txt, cls) {
+  const span = document.createElement('span');
+  if (cls) span.className = cls;
+  span.textContent = txt;
+  out.appendChild(span);
+  out.scrollTop = out.scrollHeight;
+}
+
+${pyMountHelper()}
+
+(async () => {
+  try {
+    const pyodide = await loadPyodide({
+      stdout: (s) => append(s + '\\n'),
+      stderr: (s) => append(s + '\\n', 'err')
+    });
+    pyodide.setStdin({
+      stdin: () => {
+        const val = prompt('Python input():');
+        if (val === null) return '';
+        append(val + '\\n', 'sys');
+        return val + '\\n';
+      }
+    });
+    mountVFS(pyodide, FILES);
+    out.innerHTML = '';
+    st.textContent = 'Running...';
+    const t0 = performance.now();
+    await pyodide.runPythonAsync(FILES[ENTRY].c);
+    syncVFSBack(pyodide, FILES);
+    const ms = (performance.now() - t0).toFixed(0);
+    st.textContent = 'Finished (' + ms + 'ms)';
+    append('\\n[Process exited in ' + ms + 'ms]', 'ok');
+  } catch (err) {
+    st.textContent = 'Error';
+    append('\\n' + err.toString(), 'err');
+  }
+})();
+<\/script>
+</body>
+</html>`;
+}
+
 function build(path){
   const f=S.files[path],e404=m=>`<body style="font:16px system-ui;background:#0f1729;color:#e2e8f0;padding:28px"><h2>404</h2><p>${esc(m)}</p>`;
   if(!f)return e404(path+' was not found in the VFS.');
+  if(ext(path)==='py')return buildPythonConsole(path);
   if(!/^(html?)$/.test(ext(path))){
     if(f.bin||ext(path)==='svg')return`<body style="margin:0;display:grid;place-items:center;min-height:100vh"><img src="${uri(path)}" style="max-width:100%">`;
     return`<pre style="white-space:pre-wrap;font:14px ui-monospace,monospace;padding:16px">${esc(f.c)}</pre>`}
   const doc=new DOMParser().parseFromString(f.c,'text/html');
   const res=u=>{if(!u||/^(https?:|data:|blob:|\/\/|#|mailto:)/.test(u))return null;const p=resolve(path,u);return S.files[p]?p:null};
   doc.querySelectorAll('link[rel~=stylesheet][href]').forEach(l=>{const p=res(l.getAttribute('href'));if(p){const s=doc.createElement('style');s.textContent=S.files[p].c;l.replaceWith(s)}});
-  doc.querySelectorAll('script[src]').forEach(s=>{const p=res(s.getAttribute('src'));if(p){const n=doc.createElement('script');if(s.type)n.type=s.type;n.textContent=S.files[p].c.replace(/<\/script/gi,'<\\/script');s.replaceWith(n)}});
+
+  // Handle standard JS <script> tags vs <script type="text/python"> tags
+  const pyScripts=[];
+  doc.querySelectorAll('script').forEach(s=>{
+    const isPy=(s.type||'').toLowerCase()==='text/python';
+    const src=s.getAttribute('src');
+    if(isPy){
+      if(src){const p=res(src);if(p)pyScripts.push(S.files[p].c)}
+      else pyScripts.push(s.textContent);
+      s.remove();
+    }else if(src){
+      const p=res(src);
+      if(p){const n=doc.createElement('script');if(s.type)n.type=s.type;n.textContent=S.files[p].c.replace(/<\/script/gi,'<\\/script');s.replaceWith(n)}
+    }
+  });
+
   doc.querySelectorAll('[src]:not(script)').forEach(el=>{const p=res(el.getAttribute('src'));if(p)el.setAttribute('src',uri(p))});
   const V={};for(const k in S.files)if(!S.files[k].bin)V[k]=S.files[k].c;
   const j=doc.createElement('script');
   j.textContent=`(${shim})(${JSON.stringify(path)},${JSON.stringify(V).replace(/</g,'\\u003c')})`;
   doc.head.prepend(j);
+
+  // If HTML contains <script type="text/python">, inject Pyodide bootstrapper
+  if(pyScripts.length){
+    const ps=doc.createElement('script');
+    ps.src=PYODIDE_CDN;
+    doc.head.appendChild(ps);
+    const runner=doc.createElement('script');
+    runner.textContent=`
+      ${pyMountHelper()}
+      window.addEventListener('DOMContentLoaded', async () => {
+        const pyodide = await loadPyodide();
+        const files = ${JSON.stringify(S.files).replace(/</g,'\\u003c')};
+        mountVFS(pyodide, files);
+        const scripts = ${JSON.stringify(pyScripts).replace(/</g,'\\u003c')};
+        for (const code of scripts) await pyodide.runPythonAsync(code);
+        syncVFSBack(pyodide, files);
+      });
+    `;
+    doc.body.appendChild(runner);
+  }
+
   return'<!DOCTYPE html>'+doc.documentElement.outerHTML}
+
 function load(path){$('#pv').srcdoc=build(path);$('#addr').textContent='localhost/'+path}
 function run(path,push=true){
-  if(!path&&path!=='')return toast('Set an HTML file as entry first');
+  if(!path&&path!=='')return toast('Set an HTML or Python file as entry first');
   if(push){hist=hist.slice(0,hi+1);hist.push(path);hi=hist.length-1}
   load(path);tab('preview')}
 $('#run').onclick=()=>{hist=[];hi=-1;run(S.entry)};
 $('#pBack').onclick=()=>{if(hi>0){hi--;load(hist[hi])}};
 $('#pReload').onclick=()=>hist[hi]!==undefined&&load(hist[hi]);
-addEventListener('message',e=>{if(e.source===$('#pv').contentWindow&&e.data&&typeof e.data.vfs==='string')run(e.data.vfs)});
+addEventListener('message',e=>{
+  if(e.source!==$('#pv').contentWindow||!e.data)return;
+  if(typeof e.data.vfs==='string')run(e.data.vfs);
+  if(e.data.vfsWrite&&typeof e.data.vfsWrite==='object'){
+    let added=0;
+    for(const[k,v]of Object.entries(e.data.vfsWrite)){
+      S.files[k]=v;
+      for(let x=dir(k);x;x=dir(x))open.add(x);
+      added++;
+    }
+    if(added){save();render();toast('Python updated '+added+' file'+(added===1?'':'s'))}
+  }
+});
 
 // tabs
 function tab(t){document.body.dataset.tab=t;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t))}
