@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>VFS Panel</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="wrap">
+<header>
+ <div class="logo"><i class="fa-brands fa-node-js"></i></div>
+ <div class="ttl"><h1><span id="nm">Local Name</span><span class="st" id="st"><span class="dot"></span><span id="stt">Stopped</span></span></h1><div class="sub">Virtual server</div></div>
+ <div class="pw"><button id="pp" title="Start" aria-label="Start or stop"><i class="fa-solid fa-play"></i></button><button id="mm" aria-label="More"><i class="fa-solid fa-ellipsis"></i></button></div>
+</header>
+<nav id="tabs"></nav>
+<main id="main"></main>
+</div>
+<dialog id="dlg"></dialog>
+<input type="file" id="up" multiple hidden>
+<script src="js/state.js"></script>
+<script src="js/helpers.js"></script>
+<script src="js/server.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/files.js"></script>
+<script src="js/views.js"></script>
+</body>
+</html>
