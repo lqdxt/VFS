@@ -7,17 +7,17 @@ function stats(){
 }
 function drawLog(){
  const el=$('#log');if(!el)return;const near=el.scrollHeight-el.scrollTop-el.clientHeight<40;
- const tag={i:'[i]',k:'[✓]',w:'[!]',e:'[✗]',m:'[→]'};
- el.innerHTML=logs.filter(l=>!filter||l.m.toLowerCase().includes(filter)).map(l=>`<div class="${l.t}">${tag[l.t]} ${esc(l.m)}</div>`).join('');
+ const tag={i:'[i]',k:'[✓]',w:'[!]',e:'[✗]',m:'[→]',c:'$',o:''};
+ el.innerHTML=logs.filter(l=>!filter||l.m.toLowerCase().includes(filter)).map(l=>`<div>${tag[l.t]?`<span class="t ${l.t}">${tag[l.t]}</span> `:''}${esc(l.m)||'&nbsp;'}</div>`).join('');
  if(near)el.scrollTop=el.scrollHeight;stats();
 }
 function draw(){
  closeMenu();const m=$('#main');
  if(tab==='Console'){
   m.innerHTML=`<div class="card stats"><div><small>Requests</small><b id="s1"></b></div><div><small>Files</small><b id="s2"></b></div><div><small>Storage</small><b id="s3"></b></div><div style="grid-column:span 1"><small>Port</small><b id="s4"></b></div><div style="grid-column:span 2"><small>Uptime</small><b id="s5"></b></div></div>
-  <div class="card"><div class="ch"><h2>Console</h2><span class="d">${new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}</span>
+  <div class="card con"><div class="ch"><h2>Console</h2><span class="d">${new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}</span>
   <button class="ib" id="c1" title="Search"><i class="fa-solid fa-magnifying-glass"></i></button><button class="ib" id="c2" title="Clear"><i class="fa-regular fa-trash-can"></i></button><button class="ib" id="c3" title="Copy"><i class="fa-regular fa-copy"></i></button><button class="ib" id="c4" title="Download"><i class="fa-solid fa-download"></i></button></div>
-  ${showSearch?'<div class="srch"><input id="cs" placeholder="Filter log" value="'+esc(filter)+'"></div>':''}<div class="log" id="log"></div></div>`;
+  ${showSearch?'<div class="srch"><input id="cs" placeholder="Filter log" value="'+esc(filter)+'"></div>':''}<div class="log" id="log"></div><form class="cmd" id="cf"><input id="ci" placeholder="Type a command: ll, npm install, node -v" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Command"><button class="btn g" type="submit">Run</button></form></div>`;
   $('#c1').onclick=()=>{showSearch=!showSearch;if(!showSearch)filter='';draw()};
   if(showSearch){$('#cs').oninput=e=>{filter=e.target.value.toLowerCase();drawLog()};$('#cs').focus()}
   $('#c2').onclick=()=>{logs=[];drawLog()};
@@ -25,6 +25,8 @@ function draw(){
   $('#c3').onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(txt());
   $('#c4').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt()]));a.download='console.log';a.click()};
   drawLog();
+  $('#cf').onsubmit=e=>{e.preventDefault();const i=$('#ci'),t=i.value;i.value='';runCmd(t)};
+  $('#ci').onkeydown=e=>{if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();hi=Math.max(0,Math.min(hist.length,hi+(e.key==='ArrowUp'?-1:1)));e.target.value=hist[hi]||''}};
  }
  else if(tab==='Files'){
   const items=list(),crumbs=cwd.split('/').filter(Boolean);
